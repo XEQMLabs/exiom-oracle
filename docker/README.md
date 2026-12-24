@@ -9,6 +9,8 @@ Files here:
   binary into a minimal `alpine` image (ca-certificates + tini, non-root user, no
   Boost/OpenSSL/toolchain).
 - **`docker-compose.yml`** — reference service to drop next to your node.
+- **`entrypoint.sh`** — baked into the image. Restarts the container when the
+  node container restarts (see [Node restarts](#node-restarts)).
 - **`build.sh`** — fetches a release's binaries, verifies checksums, and builds
   the multi-arch image (maintainer tool; see [`../RELEASING.md`](../RELEASING.md)).
 
@@ -81,6 +83,21 @@ These are not optional; the sidecar does not work otherwise:
 
 The sidecar answers duties once the owner adds it to the on-chain committee. A
 sidecar started before step 5 exits with `not enrolled` and restarts in a loop.
+
+## Node restarts
+
+The sidecar lives in the node container's network. When the node container
+restarts, Docker leaves the sidecar in the old, dead network. The image's
+entrypoint notices, logs `lost the node container's network` and exits, and
+`restart: unless-stopped` starts it again in the node's new network. Nothing to
+do by hand.
+
+When the node container is **replaced** (a new image, `docker rm` and
+`docker run`, or a compose change that recreates it), recreate the sidecar too:
+
+```
+docker compose up -d --force-recreate exiom-oracle
+```
 
 ## Clock
 

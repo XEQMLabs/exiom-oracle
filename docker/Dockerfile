@@ -27,12 +27,14 @@ RUN apk add --no-cache ca-certificates tini \
 
 # Static-musl binary for this image's architecture (staged by build.sh).
 COPY --chmod=0755 dist/${TARGETARCH}/exiom-oracle /usr/local/bin/exiom-oracle
+# Exits when the node container's network goes away, so the restart policy rejoins it.
+COPY --chmod=0755 entrypoint.sh /usr/local/bin/oracle-entrypoint
 
 USER exiom-oracle:exiom-oracle
 
-# config.toml + oracle_key.enc (the committee identity) live here. Mount a
+# config.toml + config.key.enc (the committee identity) live here. Mount a
 # persistent, backed-up volume; never bake the key into the image.
 VOLUME ["/etc/exiom-oracle"]
 
-ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/exiom-oracle"]
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/oracle-entrypoint"]
 CMD ["--config", "/etc/exiom-oracle/config.toml"]

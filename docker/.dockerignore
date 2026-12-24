@@ -1,5 +1,6 @@
 # The build context is this docker/ directory; the Dockerfile only needs the
-# staged binaries under dist/. Keep everything else out of the context.
+# staged binaries under dist/ and the entrypoint. Keep everything else out.
 *
 !dist/
 !dist/**
+!entrypoint.sh
