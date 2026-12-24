@@ -35,8 +35,8 @@ fernando build host.
 
 ## Licensing
 
-Apache License 2.0 (see `LICENSE`), matching the sidecar source. Copyright is held
-by Vellitas LLC (see `NOTICE`). Apache 2.0 lets operators use, rebuild, and
-independently verify the binary they run, which is the point: the oracle's security
-argument depends on independent verification. It does not transfer ownership of the
-software or any XEQM Labs trademarks.
+Proprietary, binary-only (see `LICENSE`, `NOTICE`). Copyright Vellitas LLC. The
+Software is distributed only as a compiled binary; the source is not published.
+Operators are licensed to run the unmodified binary to operate an EXIOM Oracle on
+the XEQM network; no modification, reverse-engineering, redistribution, or ownership.
+The LICENSE is a draft pending legal review.
