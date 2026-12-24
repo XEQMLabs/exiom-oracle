@@ -35,4 +35,8 @@ fernando build host.
 
 ## Licensing
 
-TODO: choose and add a license before the repo is made public.
+Apache License 2.0 (see `LICENSE`), matching the sidecar source. Copyright is held
+by Vellitas LLC (see `NOTICE`). Apache 2.0 lets operators use, rebuild, and
+independently verify the binary they run, which is the point: the oracle's security
+argument depends on independent verification. It does not transfer ownership of the
+software or any XEQM Labs trademarks.
