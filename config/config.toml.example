@@ -1,0 +1,21 @@
+# EXIOM Oracle sidecar — mainnet example config
+#
+# Copy to /etc/exiom-oracle/config.toml and adjust rpc_url to your node.
+# Values below are the live mainnet values. The gate is AttestationGate V5.
+
+api_url      = "https://api.exiom.network"
+gate_address = "0x2e1A26a55cB53AB4bA6d097f9f69de61E1efFA84"   # AttestationGate V5 (sealed)
+chain_id     = 4663
+
+# Your node's admin RPC. Dockerized nodes expose it on 9231; a default
+# bare-metal node uses 18231.
+rpc_url      = "http://127.0.0.1:9231"
+
+# The jurisdiction-mask publisher. At least one [[mask_source]] is required.
+# The pubkey pins the publisher's ed25519 signing key so a compromised host can
+# stall the sidecar but cannot lie to it. Do not replace with mask_source_url
+# (removed — it named an unsigned source).
+[[mask_source]]
+name   = "vellitas"
+url    = "https://exiom.vellitas.com/v1/mask/current"
+pubkey = "4dddf386a545ee35b531325bb51f09bc5a33862c36a713d14dc337ab618a14da"
