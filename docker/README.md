@@ -21,7 +21,7 @@ These are not optional; the sidecar does not work otherwise:
   accepts a plaintext daemon URL only on loopback, so the sidecar must sit inside
   the node's netns to reach it.
 - **`rpc_url = http://127.0.0.1:9231`** for Dockerized nodes (the admin RPC port).
-- **Persist the key volume** (`/etc/exiom-oracle`): it holds `oracle_key.enc`, the
+- **Persist the key volume** (`/etc/exiom-oracle`): it holds `config.key.enc`, the
   committee identity. Back it up offline; supply the passphrase via a secret,
   never baked into the image.
 - **One sidecar container per node** on multi-node hosts.
@@ -29,40 +29,58 @@ These are not optional; the sidecar does not work otherwise:
 
 ## Run it
 
-1. Copy `docker-compose.yml` into your node's compose project (or run it as its
-   own project) and set `<your-node-service>` to your node's service name.
+1. Copy `docker-compose.yml` into your node's compose project and set
+   `<your-node-service>` to your node's service name.
 
-2. Create the key dir and the passphrase secret next to the compose file:
+   If your node was started with `docker run` and is not a compose service, keep
+   the file on its own, set `network_mode: "container:<your-node-container-name>"`
+   and delete the `depends_on` block.
+
+2. Create the key dir and the passphrase secret next to the compose file, and
+   give both to uid 10001, the user the container runs as. Without the `chown`
+   the next steps fail with `Permission denied`:
 
    ```
    mkdir -p exiom-oracle secrets
    printf '%s' 'your-key-passphrase' > secrets/exiom_oracle_passphrase
    chmod 600 secrets/exiom_oracle_passphrase
+   sudo chown -R 10001:10001 exiom-oracle secrets/exiom_oracle_passphrase
    ```
 
-3. Generate the committee key (one time), then write `config.toml`:
+3. Put the mainnet config in place. Copy
+   [`../config/config.toml.example`](../config/config.toml.example) to
+   `exiom-oracle/config.toml`, then:
+
+   ```
+   sudo chown 10001:10001 exiom-oracle/config.toml
+   ```
+
+4. Generate the committee key (one time):
 
    ```
    docker compose run --rm exiom-oracle --init --config /etc/exiom-oracle/config.toml
    ```
 
-   This writes `exiom-oracle/oracle_key.enc` (sealed with your passphrase) and a
-   starter `exiom-oracle/config.toml`. Replace the starter's values with the
-   current mainnet values from [`../config/config.toml.example`](../config/config.toml.example).
+   This writes `exiom-oracle/config.key.enc`, sealed with your passphrase.
 
-4. Start it:
+5. Enroll (one time). The node must be running, registered and staked:
+
+   ```
+   docker compose run --rm exiom-oracle --enroll --config /etc/exiom-oracle/config.toml
+   ```
+
+   This reads the node's identity once over the admin RPC, posts the oracle
+   pubkey and its proof-of-possession (no key is sent by hand) and saves the
+   platform's token into `config.toml`.
+
+6. Start it:
 
    ```
    docker compose up -d exiom-oracle
    ```
 
-The sidecar enrolls automatically (it posts its pubkey + proof-of-possession — no
-key is sent by hand) and answers duties once the owner adds it to the on-chain
-committee. It recovers by itself after a node restart.
-
-> The container runs as uid 10001. If the bind-mounted `./exiom-oracle` dir is
-> owned by another user, `chown 10001:10001 exiom-oracle` so the sidecar can read
-> its key and write during `--init`.
+The sidecar answers duties once the owner adds it to the on-chain committee. A
+sidecar started before step 5 exits with `not enrolled` and restarts in a loop.
 
 ## Clock
 
