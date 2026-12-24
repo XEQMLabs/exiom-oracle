@@ -3,3 +3,6 @@
 .env.*
 *.log
 .DS_Store
+# Docker build staging (binaries fetched by docker/build.sh) and operator secrets.
+docker/dist/
+secrets/

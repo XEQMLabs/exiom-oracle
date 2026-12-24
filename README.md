@@ -34,9 +34,14 @@ network namespace (see [`docker/`](docker/)).
 
 **Binary:**
 
-Download the static build for your architecture from the
-[latest release](https://github.com/XEQMLabs/exiom-oracle/releases/latest)
-(`x86_64` and `aarch64`), verify the `.sha256`, and run it as a service.
+Download the static build for your architecture (`x86_64` and `aarch64`), verify
+its checksum against `SHA256SUMS`, and run it as a service. Each release ships
+`x86_64` and `aarch64` static-musl tarballs; the installer selects, downloads,
+and checksum-verifies the right one for you.
+
+> Release binaries are published per [`RELEASING.md`](RELEASING.md). Until they
+> are mirrored onto this repo's Releases, point the installer at the source repo
+> with `EXIOM_ORACLE_REPO`.
 
 ## Configure
 

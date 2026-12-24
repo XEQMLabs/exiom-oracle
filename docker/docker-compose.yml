@@ -1,0 +1,46 @@
+# EXIOM Oracle sidecar — reference compose.
+#
+# One sidecar per node. Drop this service into the compose project that already
+# runs your XEQM node, or run it as its own project pointed at the node's.
+#
+# You MUST replace <your-node-service> with the compose service name of the XEQM
+# node this sidecar rides. The sidecar shares that node's network namespace so it
+# can reach the node's admin RPC on loopback (127.0.0.1:9231); the RPC is not
+# published and the sidecar talks to it in the clear only over loopback. The
+# sidecar itself publishes no ports.
+services:
+  exiom-oracle:
+    image: ghcr.io/xeqmlabs/exiom-oracle-sidecar:latest
+    network_mode: "service:<your-node-service>"   # share the node's netns
+    depends_on:
+      - <your-node-service>
+    volumes:
+      # config.toml + oracle_key.enc (the committee identity). Persist and back
+      # up offline. Copying this dir to a new host moves the seat; never re-init
+      # a member that is already enrolled.
+      - ./exiom-oracle:/etc/exiom-oracle
+    environment:
+      # The sidecar reads the key passphrase from this file (Docker secret),
+      # never from a value baked into the image or compose file.
+      - EXIOM_ORACLE_PASSPHRASE_FILE=/run/secrets/exiom_oracle_passphrase
+    secrets:
+      - exiom_oracle_passphrase
+    restart: unless-stopped
+    mem_limit: 256m            # Argon2id needs ~64 MiB at key unlock
+    stop_grace_period: 30s
+    # Hardening — the Docker analog of the systemd unit. The sidecar reads its
+    # config + key, talks to two HTTPS endpoints and one loopback RPC, and writes
+    # only inside its mounted key dir.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  exiom_oracle_passphrase:
+    # A file containing ONLY the key passphrase, one line, no trailing newline
+    # needed. Keep it 0600 and out of version control (see .gitignore).
+    file: ./secrets/exiom_oracle_passphrase
