@@ -8,6 +8,9 @@
 # can reach the node's admin RPC on loopback (127.0.0.1:9231); the RPC is not
 # published and the sidecar talks to it in the clear only over loopback. The
 # sidecar itself publishes no ports.
+#
+# If your node was started with `docker run` and is not a compose service, use
+# network_mode: "container:<your-node-container-name>" and delete depends_on.
 services:
   exiom-oracle:
     image: ghcr.io/xeqmlabs/exiom-oracle-sidecar:latest
@@ -15,7 +18,7 @@ services:
     depends_on:
       - <your-node-service>
     volumes:
-      # config.toml + oracle_key.enc (the committee identity). Persist and back
+      # config.toml + config.key.enc (the committee identity). Persist and back
       # up offline. Copying this dir to a new host moves the seat; never re-init
       # a member that is already enrolled.
       - ./exiom-oracle:/etc/exiom-oracle
@@ -42,5 +45,6 @@ services:
 secrets:
   exiom_oracle_passphrase:
     # A file containing ONLY the key passphrase, one line, no trailing newline
-    # needed. Keep it 0600 and out of version control (see .gitignore).
+    # needed. Keep it 0600, owned by uid 10001 (the container user reads it), and
+    # out of version control (see .gitignore).
     file: ./secrets/exiom_oracle_passphrase
