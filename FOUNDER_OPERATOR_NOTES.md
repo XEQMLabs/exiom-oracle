@@ -70,7 +70,7 @@ Pin to the tested release tag:
 
 ```bash
 sudo apt -y install git
-sudo git clone --branch v6.3 https://github.com/vellitas/xeqm-node-installer-script /opt/xeqm-node-installer-script
+sudo git clone --branch v6.4 https://github.com/vellitas/xeqm-node-installer-script /opt/xeqm-node-installer-script
 cd /opt/xeqm-node-installer-script
 sudo bash xeqm-manager.sh
 ```
