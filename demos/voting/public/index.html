@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exiom Vote</title>
+<meta name="description" content="A demonstration voting system. Voters prove they can vote without showing who they are, ballots stay secret, and anyone can check the count.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Crect x='3' y='9' width='26' height='14' rx='7'/%3E%3C/svg%3E">
+<link rel="preload" href="/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/vendor/noble.min.js"></script>
+<script defer src="/lib/ballot.js"></script>
+<script defer src="/lib/card.js"></script>
+<script defer src="/lib/recount.js"></script>
+<script defer src="/lib/keys.js"></script>
+<script defer src="/lib/draw.js"></script>
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-do="skip">Skip to the page</a>
+<header id="top"></header>
+<main id="main" tabindex="-1"><p class="wait">Loading…</p></main>
+<footer id="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" hidden></div>
+<dialog id="dialog"></dialog>
+<noscript><p class="wait">This page needs JavaScript, because your ballot is sealed on your own device.</p></noscript>
+</body>
+</html>

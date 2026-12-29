@@ -1,0 +1,59 @@
+// Reads the Oracle's public data. No key needed. Falls back to recorded.js when the API can't be reached.
+globalThis.Oracle = (() => {
+  const API = 'https://api.exiom.network/v1/oracle', EVERY = 1800
+  const TYPE = FairDraw.typeId(FairDraw.BEACON), saved = RECORDED
+  const state = { live: false, trusted: saved.trusted, largest: saved.largest_operator, last: saved.rounds[0], open: null }
+
+  async function get(path) {
+    const r = await fetch(API + path, { signal: AbortSignal.timeout(12000) })
+    if (!r.ok) throw new Error(`The Oracle answered ${r.status}`)
+    return r.json()
+  }
+  const isGood = o => FairDraw.checkRound(o, state.trusted).ok
+
+  /** The members and their keys. The contract address is pinned to the saved one, so an answer can't swap the Oracle for another. */
+  async function members() {
+    const [c, g, k] = await Promise.all([get('/config'), get('/gate/members'), get('/concentration').catch(() => null)])
+    if (c.gate_address.toLowerCase() !== saved.trusted.gate_address.toLowerCase() || c.chain_id !== saved.trusted.chain_id) throw new Error('The Oracle has moved to a new contract')
+    const now = Object.fromEntries(g.members.filter(m => m.gate_member_index !== null && m.bls_pubkey).sort((a, b) => a.gate_member_index - b.gate_member_index).map(m => [m.oracle_address.toLowerCase(), m.bls_pubkey]))
+    state.current = Object.keys(now); state.trusted = { ...saved.trusted, threshold: c.threshold, members: { ...saved.trusted.members, ...now } }
+    if (k?.forge?.max) state.largest = k.forge.max
+  }
+  /** What's happening now: the newest finished round, and the one being signed, if any. */
+  async function refresh() {
+    const { duties } = await get('/duties?limit=3'), open = duties.find(d => d.status === 'open' && !d.mask), done = duties.find(d => d.status === 'posted' && !d.mask)
+    state.open = open ? { signed: open.signatures, of: open.committee_size } : null
+    if (!done || done.duty_id !== state.last.duty_id || !state.live) {
+      const o = FairDraw.roundFromApi(await get(`/attestations/${TYPE}/latest`))
+      if (!isGood(o)) throw new Error('The newest round doesn’t check out')
+      state.last = o
+    }
+    state.live = true
+    return state
+  }
+  /** Finds a round that finished while the page was closed. null means it isn't signed yet; it throws if it never was. */
+  async function find(round) {
+    const newest = FairDraw.roundOf(state.last)
+    if (round > newest) return null
+    if (round === newest) return state.last
+    const { duties } = await get('/duties?limit=200'), done = duties.filter(d => d.status === 'posted' && !d.mask)
+    let i = Math.min(newest - round, done.length - 1)
+    for (let tries = 0; tries < 12 && done[i]; tries++) {
+      const o = FairDraw.roundFromApi(await get('/attestations/duty/' + done[i].duty_id)), here = o.type_id === TYPE ? FairDraw.roundOf(o) : null
+      if (here === round) { if (!isGood(o)) throw new Error('That round doesn’t check out'); return o }
+      const next = here === null ? i + 1 : i + (here - round)
+      if (next === i || next < 0) break
+      i = next
+    }
+    throw new Error('missing')
+  }
+  /** Which round to promise: the next one, or the one after if the next is being signed already or due within three minutes. Rounds can come a little early. */
+  function next(now = Date.now() / 1000) {
+    const round = FairDraw.roundOf(state.last), due = state.last.timestamp + EVERY, late = state.open || now > due - 180
+    return { round: round + (late ? 2 : 1), due: due + (late ? EVERY : 0) }
+  }
+  const dueAt = round => state.last.timestamp + (round - FairDraw.roundOf(state.last)) * EVERY
+  const list = () => state.current || Object.keys(saved.trusted.members)
+
+  return { state, members, refresh, find, next, dueAt, list, API, TYPE }
+})()
