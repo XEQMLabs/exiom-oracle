@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair draw: an XEQM Oracle demo</title>
+<meta name="description" content="Draw a name with a random number signed by the XEQM Oracle, and get a receipt anyone can check.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="skip" href="#panel">Skip to the draw</a>
+  <img src="exiom-logo.png" width="152" height="42" alt="Exiom">
+  <p>Fair draw</p>
+  <nav aria-label="On this page"><a href="#receipt-title">Receipt</a><a href="#keys-title">The Oracle</a><a href="#code-title">Code</a></nav>
+</header>
+
+<main>
+  <section class="hall" aria-label="The draw">
+    <div class="scene">
+      <div id="stage"></div>
+      <div id="prize" class="prize" hidden></div>
+    </div>
+    <div id="panel" class="panel" tabindex="-1"></div>
+  </section>
+  <p id="status" class="sr" role="status"></p>
+
+  <section class="proof" aria-labelledby="receipt-title">
+    <div class="wrap">
+      <h2 id="receipt-title">The receipt</h2>
+      <div id="proof"></div>
+    </div>
+  </section>
+
+  <section class="scores" aria-labelledby="scores-title" id="scores" hidden>
+    <div class="wrap">
+      <h2 id="scores-title">How the number picks a name</h2>
+      <p class="lead">Every ticket gets a score, worked out from the Oracle’s number, the lock code and the ticket’s own number. The lowest score wins.</p>
+      <div id="score-list"></div>
+    </div>
+  </section>
+
+  <section class="keys" aria-labelledby="keys-title">
+    <div class="wrap">
+      <h2 id="keys-title">Who holds the keys?</h2>
+      <p class="lead" id="keys-text"></p>
+      <ol id="members"></ol>
+      <p class="note" id="keys-note"></p>
+    </div>
+  </section>
+
+  <section class="limits" aria-labelledby="limits-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="limits-title">What a receipt proves</h2>
+        <ul>
+          <li>Nobody added, removed or renamed a ticket after the list was locked.</li>
+          <li>The number came from the Oracle, signed by enough of its members.</li>
+          <li>The number, and nothing else, picked the names.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What it can’t prove</h2>
+        <ul>
+          <li>That the list was right to begin with. Send it round before you lock it.</li>
+          <li>When it was locked, unless people got the lock code before the draw.</li>
+          <li>That nobody nudged the number at all. It depends on which members sign, so whoever combines the signatures has a small influence. That’s fine for a raffle or a rota. Don’t use it for a lottery with real money.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="code" aria-labelledby="code-title">
+    <div class="wrap">
+      <h2 id="code-title">Put it in your own app</h2>
+      <p class="lead">Reading the Oracle’s numbers is free and needs no key or account.</p>
+      <div class="tabs" role="tablist" aria-label="Code examples" id="code-tabs"></div>
+      <div id="code-panel" role="tabpanel" tabindex="0"></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><p>Your list stays in this browser. The page only reads public data from <a href="https://api.exiom.network/docs">api.exiom.network</a>. The names in the examples are made up.</p></div></footer>
+
+<script src="vendor/noble.min.js"></script>
+<script src="recorded.js"></script>
+<script src="draw.js"></script>
+<script src="chain.js"></script>
+<script src="oracle.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

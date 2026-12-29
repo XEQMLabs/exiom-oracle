@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exiom harbour town</title>
+<meta name="description" content="An illustrated town where every building is something you could build with the Exiom API. Step inside, press the buttons and see the code behind what happened.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <img src="exiom-logo.png" width="434" height="120" alt="Exiom">
+    <nav aria-label="Page"><a href="#stage">Step inside</a> <a href="#mix">Mix an idea</a> <a href="#use">Use the code</a></nav>
+  </div>
+  <div class="wrap hello">
+    <h1>Welcome to a town that runs on proof</h1>
+    <p>Every building is something you could make with the Exiom API. Step inside, press the buttons, and see the exact code behind what happened.</p>
+  </div>
+  <div class="town" id="town"></div>
+  <p class="wrap town-note" id="town-note"></p>
+</header>
+
+<main>
+  <section id="stage" aria-labelledby="scene-title">
+    <div class="wrap">
+      <nav class="places" id="places" aria-label="Places in town"></nav>
+      <div class="scene-head"><h2 id="scene-title"></h2><p id="scene-text"></p></div>
+      <div class="scene">
+        <div>
+          <div class="art" id="art"></div>
+          <p class="outcome" id="outcome" role="status"></p>
+          <div class="controls" id="controls"></div>
+        </div>
+        <div class="machine">
+          <h3>What the code did</h3>
+          <div class="call-tabs" id="call-tabs" role="tablist" aria-label="Steps"></div>
+          <div id="call" role="tabpanel"></div>
+        </div>
+      </div>
+      <div class="more"><h3>The same idea, somewhere else</h3><ul id="more"></ul></div>
+    </div>
+  </section>
+
+  <section id="mix" aria-labelledby="mix-title">
+    <div class="wrap">
+      <div class="mix-head"><h2 id="mix-title">Now mix two and make something new</h2><button type="button" id="surprise">Surprise me</button></div>
+      <p>Every place in town is one building block. Pick any two and see what they turn into.</p>
+      <div class="blocks" id="blocks"></div>
+      <div class="idea">
+        <div>
+          <div id="idea-pic"></div>
+          <h3 id="idea-title"></h3>
+          <p id="idea-text"></p>
+          <p id="idea-see"></p>
+        </div>
+        <div class="block"><pre class="code" id="idea-code" tabindex="0" aria-label="Starter code"></pre><button type="button" class="copy" id="copy-idea">Copy</button></div>
+      </div>
+      <p class="fine">These are ideas, not products. The code is a starting point: names such as personId and itemId stand for your own data.</p>
+    </div>
+  </section>
+
+  <section id="use" aria-labelledby="use-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="use-title">Try the open parts now</h2>
+        <p>These calls need no key and no account.</p>
+        <label for="ep">What would you like to know?</label>
+        <div class="send"><select id="ep"></select><button type="button" id="send">Ask</button></div>
+        <div id="ep-out"></div>
+      </div>
+      <div>
+        <h2>Then use your own key</h2>
+        <ol class="steps">
+          <li><b>Get a key.</b> The <a href="https://api.exiom.network/docs">API reference</a> shows how to sign yourself up.</li>
+          <li><b>Start this page with it.</b> You’ll need Node 20 or newer. Run this in the demo’s folder, then open the address it prints.
+            <pre><i># Windows PowerShell</i>
+$env:EXIOM_API_KEY="xeqm_live_…"; node serve.mjs
+<i># Mac or Linux</i>
+EXIOM_API_KEY="xeqm_live_…" node serve.mjs</pre></li>
+          <li><b>Open the concert hall.</b> The three calls there now run for real, with your key kept on your computer.</li>
+          <li><b>Copy a sample into your app.</b> The <a href="https://github.com/XEQMLabs/exiom-samples">sample repository</a> has complete ones in TypeScript and Python.</li>
+        </ol>
+        <p id="own-key">Keep your key on a server. A key inside a web page belongs to everyone who opens it.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><p>The people, the town and the tickets are made up. Every answer on this page says whether it’s live, recorded or simulated.</p></div></footer>
+
+<script src="recorded.js"></script>
+<script src="vendor/nacl-fast.min.js"></script>
+<script src="vendor/sealedbox.web.js"></script>
+<script src="hash.js"></script>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="ideas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

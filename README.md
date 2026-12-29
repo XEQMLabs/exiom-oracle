@@ -7,6 +7,9 @@ EXIOM Oracle committee.
 The sidecar's source is maintained privately. Only built artifacts (release
 binaries and the container image) are published here.
 
+**Building on the EXIOM API?** See [`demos/`](demos) for working example apps —
+a verifiable fair draw, a secret-ballot voting demo, and a guided API walkthrough.
+
 ## Who can run it
 
 Downloading and running the sidecar is open, but **running it confers no
