@@ -18,33 +18,53 @@ globalThis.OracleChain = (() => {
    * threshold is this on-chain value, not the API's.
    */
   async function committeeFromChain(rpcUrl, gate) {
-    const call = async (data) => {
+    const rpc = async (method, params) => {
       const r = await fetch(rpcUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: gate, data: '0x' + data }, 'latest'] }),
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
         signal: AbortSignal.timeout(12000),
       })
       if (!r.ok) throw new Error(`The chain RPC answered ${r.status}`)
       const j = await r.json()
-      if (j.error) throw new Error(j.error.message || 'eth_call failed')
-      return String(j.result || '').replace(/^0x/, '')
+      if (j.error) throw new Error(j.error.message || `${method} failed`)
+      return j.result
     }
 
-    const count = Number(uint(await call(sel('memberCount()'))))
+    // Pin every read to ONE block, so a membership change part-way through the scan
+    // can't hand back an inconsistent committee. Prefer a finalized block; fall back
+    // to the latest block number (still a single pinned number, not the moving tag).
+    let block = null
+    try { const b = await rpc('eth_getBlockByNumber', ['finalized', false]); block = b && b.number ? b.number : null } catch { /* tag unsupported */ }
+    if (!block) { const b = await rpc('eth_getBlockByNumber', ['latest', false]); block = b && b.number }
+    if (!block) throw new Error('The chain RPC would not name a block to read at')
+    const call = async (data) =>
+      String(await rpc('eth_call', [{ to: gate, data: '0x' + data }, block]) || '').replace(/^0x/, '')
+
+    const memberCount = Number(uint(await call(sel('memberCount()'))))
+    const nextIndex = Number(uint(await call(sel('nextIndex()'))))
     const threshold = Number(uint(await call(sel('threshold()'))))
     const keys = []
-    for (let i = 0; i < count; i++) {
+    // A removal leaves its slot vacant (active = false) and new members take the next
+    // free index, so active members can sit at ANY slot below nextIndex, not only the
+    // first memberCount of them. Scan the whole assigned range and keep the active ones;
+    // iterating to memberCount alone would miss a live member sitting above a hole.
+    for (let i = 0; i < nextIndex; i++) {
       // getMember(uint256) returns (bytes pubkey, address operator, bool active).
       const ret = await call(sel('getMember(uint256)') + i.toString(16).padStart(64, '0'))
       const w = (n) => ret.slice(n * 64, n * 64 + 64)
-      if (uint(w(2)) === 0n) continue                            // skip inactive
+      if (uint(w(2)) === 0n) continue                            // skip vacant / inactive slot
       const off = Number(uint(w(0))) * 2                         // hex offset to the pubkey bytes
       const len = Number(uint(ret.slice(off, off + 64)))         // its length prefix
       keys.push(('0x' + ret.slice(off + 64, off + 64 + len * 2)).toLowerCase())
     }
     if (keys.length === 0) throw new Error('The gate returned no members')
-    return { threshold, keys }
+    // The active slots we found must reconcile with the gate's own memberCount; a
+    // mismatch means the view is inconsistent (e.g. the block moved under us) and we
+    // refuse it rather than verify against a partial roster.
+    if (keys.length !== memberCount)
+      throw new Error(`The gate shows ${keys.length} active members but reports memberCount ${memberCount}`)
+    return { threshold, keys, block, memberCount }
   }
 
   return { committeeFromChain }

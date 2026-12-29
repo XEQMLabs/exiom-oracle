@@ -31,7 +31,7 @@
   }
   function namesPanel() {
     return `<h1>Pick a name.<br>Let everyone check it.</h1>
-      <p class="intro">Every half hour, the XEQM Oracle’s members sign a new random number. Put some names in the drum and let the number choose.</p>
+      <p class="intro">The XEQM Oracle’s members sign a random number together that no one can predict or rig on their own. Put some names in the drum and let the number choose.</p>
       <div class="chips" role="group" aria-label="Examples">${EXAMPLES.map(x => `<button type="button" id="ex-${x.id}" data-ex="${x.id}" aria-pressed="${form.id === x.id}">${x.label}</button>`).join('')}</div>
       <label class="field">What’s the draw for?<input id="title" maxlength="${F.MAX.title}" value="${esc(form.title)}" autocomplete="off"></label>
       <label class="field">Names, one on each line<textarea id="names" rows="6" spellcheck="false" autocomplete="off">${esc(form.names)}</textarea></label>
@@ -66,11 +66,19 @@
     if (focus) $('panel').focus({ preventScroll: true })
     boards()
   }
+  // What to say under "Draw for real": when the beacon is signing, the next number's
+  // due time; when the API is reachable but the beacon is paused, say so plainly; when
+  // the Oracle can't be reached, say that. Never promise a number that won't come.
+  function realWhen() {
+    if (Oracle.state.signing) return `Uses the next number, due about ${clock(Oracle.next().due)}`
+    if (Oracle.state.live) return 'The Oracle isn’t signing new numbers right now'
+    return 'Needs a connection to the Oracle'
+  }
   function counts() {
     const n = entries().length, p = form.pick = Math.max(1, Math.min(form.pick, Math.max(1, n)))
     $('count').textContent = many(n, 'ticket'); $('pick').textContent = n > 1 && p === n ? 'all' : p; $('less').disabled = p <= 1; $('more').disabled = p >= n
-    const bad = limits(); $('problem').textContent = problem || bad; $('try').disabled = !!bad; $('real').disabled = !!bad || !Oracle.state.live
-    $('real-when').textContent = Oracle.state.live ? `Uses the next number, due about ${clock(Oracle.next().due)}` : 'Needs a connection to the Oracle'
+    const bad = limits(); $('problem').textContent = problem || bad; $('try').disabled = !!bad; $('real').disabled = !!bad || !Oracle.state.signing
+    $('real-when').textContent = realWhen()
     Stage.tickets(n)
   }
   function boards() {
@@ -158,7 +166,7 @@
     const s = Oracle.state, o = receipt?.oracle || s.last, list = Oracle.list(), by = o.signers.map(x => x.toLowerCase())
     $('keys-text').textContent = `The Oracle has ${list.length} members today. Each is a computer run by an operator on the XEQM network, who locks up XEQM to take part. At least ${s.trusted.threshold} must sign, or there’s no number.`
     $('members').innerHTML = list.map((a, i) => `<li class="${by.includes(a) ? 'on' : ''}"><b>${i + 1}</b><code title="${a}">${a.slice(0, 8)}…${a.slice(-4)}</code><span>${by.includes(a) ? 'Signed' : 'Didn’t sign'}</span></li>`).join('')
-    $('keys-note').textContent = `Signatures shown are for round ${F.roundOf(o)}. ${s.largest > 1 ? `One operator runs ${s.largest} of these members. ` : ''}${s.live ? 'This is live data.' : `The Oracle can’t be reached right now, so this is saved data from ${new Date(RECORDED.saved_at).toLocaleDateString([], { dateStyle: 'medium' })}.`}`
+    $('keys-note').textContent = `Signatures shown are for round ${F.roundOf(o)}. ${s.largest > 1 ? `${s.largest} of these seats share one payout address (the platform groups by payout address, not operator identity). ` : ''}${s.live ? 'This is live data.' : `The Oracle can’t be reached right now, so this is saved data from ${new Date(RECORDED.saved_at).toLocaleDateString([], { dateStyle: 'medium' })}.`}`
   }
   const CODE = [
     ['get', 'Get the number', 'One request. The answer holds the number, the signature and who signed.', () => `curl ${Oracle.API}/attestations/${Oracle.TYPE}/latest`],
@@ -264,7 +272,7 @@ print("Number picks these tickets:", [t for _, t in scores[:r["pick"]]] == [w["t
         if (now) Stage.locks(Array.from({ length: Stage.members }, (_, i) => i < Oracle.state.open.signed))
         countdown(); await settle()
       }
-      if (step === 'names') { $('real').disabled = !!limits(); $('real-when').textContent = `Uses the next number, due about ${clock(Oracle.next().due)}`; $('try').querySelector('small').textContent = `Uses the last number, from ${clock(Oracle.state.last.timestamp)}`; boards() }
+      if (step === 'names') { $('real').disabled = !!limits() || !Oracle.state.signing; $('real-when').textContent = realWhen(); $('try').querySelector('small').textContent = `Uses the last number, from ${clock(Oracle.state.last.timestamp)}`; boards() }
       if (!receipt) members()
     } catch { next = 30000; if (!Oracle.state.live) members() }
     setTimeout(tick, next)
