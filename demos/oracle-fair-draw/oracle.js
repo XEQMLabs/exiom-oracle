@@ -4,7 +4,12 @@ globalThis.Oracle = (() => {
   // The gate's own chain RPC. Point this at your own node for full assurance.
   const RPC = 'https://rpc.mainnet.chain.robinhood.com'
   const TYPE = FairDraw.typeId(FairDraw.BEACON), saved = RECORDED
-  const state = { live: false, trusted: saved.trusted, largest: saved.largest_operator, last: saved.rounds[0], open: null }
+  // `live`    — the API answered, so members/rounds are current rather than recorded.
+  // `signing` — the Oracle is actually producing FRESH beacon rounds right now; only
+  //             then can a real draw complete. The two differ: the API can be reachable
+  //             while the beacon is paused, in which case the newest round is stale and a
+  //             real draw would wait for a number that never comes.
+  const state = { live: false, signing: false, trusted: saved.trusted, largest: saved.largest_operator, last: saved.rounds[0], open: null }
 
   async function get(path) {
     const r = await fetch(API + path, { signal: AbortSignal.timeout(12000) })
@@ -34,7 +39,13 @@ globalThis.Oracle = (() => {
       .filter(m => m.gate_member_index !== null && m.bls_pubkey && (!onchain || onchain.has(m.bls_pubkey.toLowerCase())))
       .sort((a, b) => a.gate_member_index - b.gate_member_index)
       .map(m => [m.oracle_address.toLowerCase(), m.bls_pubkey]))
-    state.current = Object.keys(now); state.trusted = { ...saved.trusted, threshold, members: { ...saved.trusted.members, ...now } }
+    // When the chain read succeeded, trust ONLY the roster pinned on-chain (names from
+    // the API, keys gated by the chain) — do not union it with the saved list, or a key
+    // the committee has since dropped would still be accepted for a live draw. We fall
+    // back to saved∪current only when the chain could not be read (not independent, and
+    // flagged by state.onchain === false), so a historical receipt still resolves.
+    state.current = Object.keys(now)
+    state.trusted = { ...saved.trusted, threshold, members: state.onchain ? now : { ...saved.trusted.members, ...now } }
     if (k?.forge?.max) state.largest = k.forge.max
   }
   /** What's happening now: the newest finished round, and the one being signed, if any. */
@@ -47,6 +58,11 @@ globalThis.Oracle = (() => {
       state.last = o
     }
     state.live = true
+    // A real draw can only complete if the beacon is still signing. Treat it as signing
+    // when a round is open now, or the newest posted round is younger than two intervals;
+    // otherwise the beacon is paused and "Draw for real" must stay off (the number it
+    // would wait for is never produced).
+    state.signing = !!state.open || (Date.now() / 1000 - state.last.timestamp) < EVERY * 2
     return state
   }
   /** Finds a round that finished while the page was closed. null means it isn't signed yet; it throws if it never was. */
