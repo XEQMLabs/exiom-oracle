@@ -100,18 +100,30 @@ artifacts repo under
 
 Whichever install path you used, becoming a committee member is the same:
 
-1. With the node running and the sidecar configured, enroll once:
+1. With the node running and the sidecar configured, enroll once. Point it at your
+   node's own config file and run it as root (the installer writes the config
+   root-owned):
    ```
-   exiom-oracle --enroll
+   sudo exiom-oracle --config /etc/exiom-oracle/<your-node>.toml --enroll
    ```
-   (in Docker, run the same command in the sidecar container). This reads your
-   node's identity over the admin RPC and registers your oracle with the
-   platform. It proves possession of its signing key, so you never send a key by
-   hand. A sidecar started before enrolling exits with `not enrolled`.
+   Use the config the installer created for your node — for example
+   `/etc/exiom-oracle/snode-9251.toml`, named for your node's admin-RPC port. A bare
+   `exiom-oracle --enroll` reads the *default* `/etc/exiom-oracle/config.toml`, which
+   the installer did not create, and fails with
+   `cannot read config /etc/exiom-oracle/config.toml: Permission denied (os error 13)`
+   — that means it looked at the wrong file, not that your node's config has a
+   permissions problem. (In Docker, run the same `--enroll` command inside the sidecar
+   container, against the config path configured there.) Enrolling reads your node's
+   identity over the admin RPC and registers your oracle with the platform; it proves
+   possession of its signing key, so you never send a key by hand. A sidecar started
+   before enrolling exits with `not enrolled`.
 2. Start (or restart) the sidecar service. It will poll and wait.
 3. We add your enrolled oracle to the on-chain committee from the owner Safe.
-   There is a short on-chain timelock on an add, so it is not instant. Once you
-   are added, your sidecar begins signing automatically.
+   There is a short on-chain timelock on an add, so it is not instant. **Until you are
+   seated, your sidecar polls and logs that it is "enrolled but not yet seated" — this
+   is expected and means it is healthy and waiting**, so a `403 … not a member
+   registered with the gate` in the log before you are added is normal, not an error.
+   Once you are added, your sidecar begins signing automatically.
 
 Check status any time:
 
